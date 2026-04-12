@@ -52,6 +52,14 @@
   --border-light: #f3f4f6;
   --border-dark: #d1d5db;
   
+  /* 兼容性别名 */
+  --border-color: var(--border);
+  --accent-primary-hover: var(--accent-hover);
+  --error-bg: #fef2f2;
+  --error-border: #fca5a5;
+  --warning-bg: #fffbeb;
+  --warning-border: #fde68a;
+  
   /* 阴影 */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
@@ -129,6 +137,12 @@
   --border: #262626;
   --border-light: #1a1a1a;
   --border-dark: #404040;
+  
+  /* 兼容性别名 (暗色) */
+  --error-bg: rgba(239, 68, 68, 0.1);
+  --error-border: rgba(239, 68, 68, 0.3);
+  --warning-bg: rgba(245, 158, 11, 0.1);
+  --warning-border: rgba(245, 158, 11, 0.3);
   
   /* 阴影 */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);

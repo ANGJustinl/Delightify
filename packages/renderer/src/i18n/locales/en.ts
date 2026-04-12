@@ -24,6 +24,7 @@ const en: TranslationData = {
     recipeBrowser: 'Recipe Browser',
     recipeEditor: 'Recipe Editor',
     conversionTool: 'Conversion Tool',
+    debugTools: 'Database Manager',
   },
   sidebar: {
     main: 'Main Menu',
