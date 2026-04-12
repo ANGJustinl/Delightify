@@ -20,7 +20,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 12px 16px;
-  background: #f8f9fa;
+  background: var(--bg-secondary);
   border-radius: 10px;
   flex-shrink: 0;
 }
@@ -47,24 +47,24 @@
   gap: 8px;
   width: 320px;
   min-width: 200px;
-  background: white;
-  border: 1px solid #dee2e6;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0 12px;
   transition: all 0.2s ease;
 }
 
 .searchBar:hover {
-  border-color: #adb5bd;
+  border-color: var(--border-dark);
 }
 
 .searchBar:focus-within {
-  border-color: #4dabf7;
-  box-shadow: 0 0 0 3px rgba(77, 171, 247, 0.15);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--accent-light);
 }
 
 .searchBar svg {
-  color: #868e96;
+  color: var(--text-tertiary);
   flex-shrink: 0;
 }
 
@@ -75,12 +75,12 @@
   background: none;
   font-size: 14px;
   outline: none;
-  color: #212529;
+  color: var(--text-primary);
   padding: 9px 0;
 }
 
 .searchBar input::placeholder {
-  color: #adb5bd;
+  color: var(--text-tertiary);
 }
 
 .clearSearch {
@@ -90,10 +90,10 @@
   width: 18px;
   height: 18px;
   border: none;
-  background: #e9ecef;
+  background: var(--bg-hover);
   border-radius: 50%;
   cursor: pointer;
-  color: #868e96;
+  color: var(--text-tertiary);
   font-size: 12px;
   line-height: 1;
   padding: 0;
@@ -101,8 +101,8 @@
 }
 
 .clearSearch:hover {
-  background: #dee2e6;
-  color: #495057;
+  background: var(--border-dark);
+  color: var(--text-secondary);
 }
 
 /* 过滤下拉框 */
@@ -116,20 +116,20 @@
   align-items: center;
   gap: 4px;
   padding: 8px 12px;
-  border: 1px solid #dee2e6;
-  background: white;
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
   border-radius: 8px;
   cursor: pointer;
   font-size: 13px;
-  color: #868e96;
+  color: var(--text-tertiary);
   white-space: nowrap;
   transition: all 0.15s ease;
 }
 
 .clearFiltersBtn:hover {
-  border-color: #fa5252;
-  color: #fa5252;
-  background: #fff5f5;
+  border-color: var(--error);
+  color: var(--error);
+  background: var(--error-light);
 }
 
 /* 视图模式切换 */
@@ -137,8 +137,8 @@
   display: flex;
   gap: 2px;
   padding: 3px;
-  background: white;
-  border: 1px solid #dee2e6;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
   border-radius: 8px;
 }
 
@@ -148,7 +148,7 @@
   background: transparent;
   border-radius: 6px;
   cursor: pointer;
-  color: #868e96;
+  color: var(--text-tertiary);
   transition: all 0.15s ease;
   display: flex;
   align-items: center;
@@ -156,13 +156,13 @@
 }
 
 .viewModeBtn:hover {
-  background: #f1f3f5;
-  color: #495057;
+  background: var(--bg-hover);
+  color: var(--text-secondary);
 }
 
 .viewModeBtn.active {
-  background: #e7f5ff;
-  color: #1971c2;
+  background: var(--accent-light);
+  color: var(--primary);
 }
 
 /* ========== 统计信息 ========== */
@@ -174,13 +174,13 @@
   flex-wrap: wrap;
   padding: 8px 0;
   font-size: 13px;
-  color: #6c757d;
+  color: var(--text-secondary);
   flex-shrink: 0;
 }
 
 .count {
   font-weight: 500;
-  color: #495057;
+  color: var(--text-secondary);
 }
 
 .filterTag {
@@ -188,10 +188,10 @@
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  background: #e7f5ff;
+  background: var(--accent-light);
   border-radius: 20px;
   font-size: 12px;
-  color: #1971c2;
+  color: var(--primary);
 }
 
 .filterTag strong {
@@ -205,17 +205,18 @@
   width: 14px;
   height: 14px;
   border: none;
-  background: rgba(25, 113, 194, 0.15);
+  background: var(--primary-light);
   border-radius: 50%;
   cursor: pointer;
-  color: #1971c2;
+  color: var(--primary);
   font-size: 10px;
   line-height: 1;
   padding: 0;
 }
 
 .filterTag button:hover {
-  background: rgba(25, 113, 194, 0.3);
+  background: var(--accent-light);
+  opacity: 0.8;
 }
 
 /* ========== 内容区域 ========== */
@@ -262,14 +263,14 @@
   justify-content: center;
   gap: 16px;
   padding: 60px;
-  color: #868e96;
+  color: var(--text-tertiary);
 }
 
 .spinner {
   width: 40px;
   height: 40px;
-  border: 3px solid #e9ecef;
-  border-top-color: #4dabf7;
+  border: 3px solid var(--border);
+  border-top-color: var(--primary);
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }
@@ -289,7 +290,7 @@
   justify-content: center;
   gap: 16px;
   padding: 60px;
-  color: #fa5252;
+  color: var(--error);
 }
 
 .error button {
@@ -302,7 +303,7 @@
 }
 
 .error button:hover {
-  background: rgba(250, 82, 82, 0.1);
+  background: var(--error-light);
 }
 
 /* ========== 空状态 ========== */
@@ -314,7 +315,7 @@
   justify-content: center;
   gap: 16px;
   padding: 60px;
-  color: #868e96;
+  color: var(--text-tertiary);
 }
 
 .empty svg {
@@ -328,22 +329,22 @@
 
 .empty button {
   padding: 8px 16px;
-  border: 1px solid #dee2e6;
-  background: white;
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
   border-radius: 6px;
   cursor: pointer;
   font-size: 14px;
-  color: #495057;
+  color: var(--text-secondary);
 }
 
 .empty button:hover {
-  border-color: #4dabf7;
-  color: #1971c2;
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .emptyHint {
   font-size: 13px;
-  color: #adb5bd;
+  color: var(--text-tertiary);
   margin-top: 8px;
 }
 
@@ -355,7 +356,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 12px 16px;
-  background: #f8f9fa;
+  background: var(--bg-secondary);
   border-radius: 10px;
   flex-shrink: 0;
   flex-wrap: wrap;
@@ -363,7 +364,7 @@
 
 .pageInfo {
   font-size: 14px;
-  color: #6c757d;
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
@@ -374,19 +375,19 @@
 
 .pageButtons button {
   padding: 8px 12px;
-  border: 1px solid #dee2e6;
-  background: white;
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
   border-radius: 6px;
   cursor: pointer;
   font-size: 13px;
-  color: #495057;
+  color: var(--text-secondary);
   transition: all 0.15s ease;
   min-width: 36px;
 }
 
 .pageButtons button:hover:not(:disabled) {
-  border-color: #4dabf7;
-  color: #1971c2;
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .pageButtons button:disabled {
@@ -395,18 +396,18 @@
 }
 
 .pageButtons button.activePage {
-  background: #4dabf7;
-  border-color: #4dabf7;
-  color: white;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--text-inverse);
 }
 
 .pageSizeSelect {
   padding: 8px 12px;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: white;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
   font-size: 13px;
-  color: #495057;
   cursor: pointer;
 }
 
@@ -418,10 +419,10 @@
   top: 80px;
   width: 420px;
   max-height: calc(100vh - 100px);
-  background: white;
+  background: var(--bg-primary);
   border-radius: 12px;
-  border: 1px solid #e9ecef;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
   z-index: 100;
   display: flex;
   flex-direction: column;
@@ -433,15 +434,15 @@
   align-items: center;
   justify-content: space-between;
   padding: 14px 18px;
-  border-bottom: 1px solid #e9ecef;
-  background: #f8f9fa;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-secondary);
 }
 
 .detailPanelHeader h4 {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-  color: #495057;
+  color: var(--text-secondary);
 }
 
 .closePanelBtn {
@@ -451,7 +452,7 @@
   background: transparent;
   border-radius: 6px;
   cursor: pointer;
-  color: #868e96;
+  color: var(--text-tertiary);
   font-size: 20px;
   line-height: 1;
   display: flex;
@@ -460,8 +461,8 @@
 }
 
 .closePanelBtn:hover {
-  background: #e9ecef;
-  color: #495057;
+  background: var(--bg-hover);
+  color: var(--text-secondary);
 }
 
 .detailPanelContent {
@@ -484,186 +485,13 @@
 
 .content::-webkit-scrollbar-thumb,
 .detailPanelContent::-webkit-scrollbar-thumb {
-  background: #ced4da;
+  background: var(--border-dark);
   border-radius: 3px;
 }
 
 .content::-webkit-scrollbar-thumb:hover,
 .detailPanelContent::-webkit-scrollbar-thumb:hover {
-  background: #adb5bd;
-}
-
-/* ========== 暗色主题适配 ========== */
-
-@media (prefers-color-scheme: dark) {
-  .container {
-    background: #1a1a1a;
-  }
-
-  .toolbar {
-    background: #2d2d2d;
-  }
-
-  .searchBar {
-    background: #3d3d3d;
-    border-color: #4d4d4d;
-  }
-
-  .searchBar:hover {
-    border-color: #5d5d5d;
-  }
-
-  .searchBar:focus-within {
-    border-color: #4dabf7;
-    box-shadow: 0 0 0 3px rgba(77, 171, 247, 0.2);
-  }
-
-  .searchBar input {
-    color: #f8f9fa;
-  }
-
-  .searchBar input::placeholder {
-    color: #868e96;
-  }
-
-  .clearSearch {
-    background: #4d4d4d;
-    color: #868e96;
-  }
-
-  .clearSearch:hover {
-    background: #5d5d5d;
-    color: #adb5bd;
-  }
-
-  .clearFiltersBtn {
-    background: #3d3d3d;
-    border-color: #4d4d4d;
-    color: #868e96;
-  }
-
-  .clearFiltersBtn:hover {
-    border-color: #fa5252;
-    color: #fa5252;
-    background: rgba(250, 82, 82, 0.1);
-  }
-
-  .viewModeToggle {
-    background: #3d3d3d;
-    border-color: #4d4d4d;
-  }
-
-  .viewModeBtn:hover {
-    background: #4d4d4d;
-    color: #adb5bd;
-  }
-
-  .viewModeBtn.active {
-    background: rgba(77, 171, 247, 0.2);
-    color: #74c0fc;
-  }
-
-  .stats {
-    color: #adb5bd;
-  }
-
-  .count {
-    color: #ced4da;
-  }
-
-  .filterTag {
-    background: rgba(77, 171, 247, 0.15);
-    color: #74c0fc;
-  }
-
-  .filterTag button {
-    background: rgba(77, 171, 247, 0.2);
-    color: #74c0fc;
-  }
-
-  .filterTag button:hover {
-    background: rgba(77, 171, 247, 0.3);
-  }
-
-  .pagination {
-    background: #2d2d2d;
-  }
-
-  .pageInfo {
-    color: #adb5bd;
-  }
-
-  .pageButtons button {
-    background: #3d3d3d;
-    border-color: #4d4d4d;
-    color: #adb5bd;
-  }
-
-  .pageButtons button:hover:not(:disabled) {
-    border-color: #4dabf7;
-    color: #74c0fc;
-  }
-
-  .pageButtons button.activePage {
-    background: #4dabf7;
-    border-color: #4dabf7;
-    color: white;
-  }
-
-  .pageSizeSelect {
-    background: #3d3d3d;
-    border-color: #4d4d4d;
-    color: #adb5bd;
-  }
-
-  .empty button {
-    background: #3d3d3d;
-    border-color: #4d4d4d;
-    color: #adb5bd;
-  }
-
-  .empty button:hover {
-    border-color: #4dabf7;
-    color: #74c0fc;
-  }
-
-  .emptyHint {
-    color: #868e96;
-  }
-
-  .detailPanel {
-    background: #2d2d2d;
-    border-color: #3d3d3d;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
-  }
-
-  .detailPanelHeader {
-    background: #3d3d3d;
-    border-bottom-color: #4d4d4d;
-  }
-
-  .detailPanelHeader h4 {
-    color: #ced4da;
-  }
-
-  .closePanelBtn {
-    color: #868e96;
-  }
-
-  .closePanelBtn:hover {
-    background: #4d4d4d;
-    color: #adb5bd;
-  }
-
-  .content::-webkit-scrollbar-thumb,
-  .detailPanelContent::-webkit-scrollbar-thumb {
-    background: #4d4d4d;
-  }
-
-  .content::-webkit-scrollbar-thumb:hover,
-  .detailPanelContent::-webkit-scrollbar-thumb:hover {
-    background: #5d5d5d;
-  }
+  background: var(--text-tertiary);
 }
 
 /* ========== 移动端适配 ========== */

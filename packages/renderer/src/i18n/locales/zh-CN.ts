@@ -24,6 +24,7 @@ const zhCN: TranslationData = {
     recipeBrowser: '配方浏览器',
     recipeEditor: '配方编辑器',
     conversionTool: '转换工具',
+    debugTools: '数据库管理',
   },
   sidebar: {
     main: '主菜单',

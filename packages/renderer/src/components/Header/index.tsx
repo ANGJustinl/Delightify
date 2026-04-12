@@ -93,7 +93,7 @@ export default function Header({ onToggleSidebar, pageTitle }: HeaderProps): Rea
     <header className={styles.header}>
       {/* Left Section */}
       <div className={styles.leftSection}>
-        <button className={styles.menuButton} onClick={onToggleSidebar} title={t('sidebar.toggle')}>
+        <button className={styles.menuButton} onClick={onToggleSidebar} title={t('sidebar.toggle')} aria-label={t('sidebar.toggle')}>
           <MenuIcon />
         </button>
         <h1 className={styles.pageTitle}>{pageTitle}</h1>
@@ -106,6 +106,7 @@ export default function Header({ onToggleSidebar, pageTitle }: HeaderProps): Rea
           className={styles.iconButton}
           onClick={toggleMode}
           title={t('theme.toggle')}
+          aria-label={t('theme.toggle')}
         >
           {resolvedMode === 'light' ? <SunIcon /> : <MoonIcon />}
         </button>
@@ -147,12 +148,13 @@ export default function Header({ onToggleSidebar, pageTitle }: HeaderProps): Rea
             api.openExternal('https://github.com/Aero-Seira/Delightify');
           }}
           title={t('header.github')}
+          aria-label={t('header.github')}
         >
           <GithubIcon />
         </button>
 
         {/* Settings */}
-        <button className={styles.iconButton} title={t('header.settings')}>
+        <button className={styles.iconButton} title={t('header.settings')} aria-label={t('header.settings')}>
           <SettingsIcon />
         </button>
       </div>
