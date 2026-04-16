@@ -7,6 +7,7 @@ import type {
   Project, Item, Recipe, ModDataImportProgress,
   ItemQueryParams, ItemQueryResult,
   RecipeQueryParams,
+  RecipeEdit,
 } from '@delightify/shared';
 
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -14,6 +15,7 @@ const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 // 模拟存储
 const mockProjects: Project[] = [];
 let currentProject: Project | null = null;
+const mockRecipeEdits: RecipeEdit[] = [];
 
 // 生成示例数据
 function generateMockItems(count: number): Item[] {
@@ -302,6 +304,118 @@ export const mockElectronAPI = {
       modid: 'minecraft',
       hash: 'mock_hash',
       unparsed: false,
+    },
+  }),
+
+  recipesGetRelated: async (_projectPath: string, itemId: string, direction: 'input' | 'output' | 'both') => ({
+    success: true,
+    data: {
+      recipes: generateMockRecipes(10),
+      itemId,
+      direction,
+    },
+  }),
+
+  // ========== 配方类型元数据 ==========
+  recipeTypesGetAll: async () => ({
+    success: true,
+    data: [
+      {
+        recipeTypeId: 'minecraft:crafting_shaped',
+        displayName: '有序合成',
+        template: {
+          type: 'minecraft:crafting_shaped',
+          pattern: ['AA', 'AA'],
+          key: { A: { item: 'minecraft:oak_planks' } },
+          result: { item: 'minecraft:chest' },
+        },
+        fieldSpecs: {
+          type: { required: true, type: 'string', constant: 'minecraft:crafting_shaped' },
+          pattern: { required: true, type: 'array', minItems: 1, maxItems: 3 },
+          key: { required: true, type: 'object' },
+          result: { required: true, type: 'item_stack' },
+        },
+        fieldOrder: ['type', 'pattern', 'key', 'result'],
+        editorFields: [
+          { key: 'type', spec: { required: true, type: 'string', constant: 'minecraft:crafting_shaped' }, section: 'primary' },
+          { key: 'pattern', spec: { required: true, type: 'array', minItems: 1, maxItems: 3 }, section: 'primary' },
+          { key: 'key', spec: { required: true, type: 'object' }, section: 'advanced' },
+          { key: 'result', spec: { required: true, type: 'item_stack' }, section: 'primary' },
+        ],
+        layoutKind: 'crafting_grid',
+        outputLayoutKind: 'single_output',
+        inputSlots: Array.from({ length: 9 }, (_, index) => ({
+          slotId: `input_${index + 1}`,
+          type: 'input',
+          fieldKey: 'pattern',
+          required: index === 0,
+          acceptsTag: true,
+          position: { row: Math.floor(index / 3), col: index % 3 },
+        })),
+        outputSlots: [{ slotId: 'result', type: 'output', fieldKey: 'result', required: true, acceptsTag: true, position: { row: 0, col: 0 } }],
+        catalystSlots: [],
+        modId: 'minecraft',
+      },
+    ],
+  }),
+  recipeTypesGet: async () => ({
+    success: true,
+    data: null,
+  }),
+  recipeTypesGetByMod: async () => ({
+    success: true,
+    data: [],
+  }),
+  recipeTypesClearCache: async () => ({
+    success: true,
+  }),
+  recipeTypesGetStats: async () => ({
+    success: true,
+    data: {
+      total: 1,
+      byMod: { minecraft: 1 },
+    },
+  }),
+
+  // ========== 配方编辑 / 导出 ==========
+  recipeEditsList: async () => ({
+    success: true,
+    data: mockRecipeEdits,
+  }),
+  recipeEditsGet: async (_projectPath: string, editId: string) => ({
+    success: true,
+    data: mockRecipeEdits.find((edit) => edit.editId === editId) || null,
+  }),
+  recipeEditsSave: async (_projectPath: string, request: any) => {
+    const now = new Date().toISOString();
+    const existingIndex = mockRecipeEdits.findIndex((edit) => edit.editId === request.editId);
+    const nextEdit: RecipeEdit = {
+      editId: request.editId || `mock_edit_${Date.now()}`,
+      recipeId: request.recipeId,
+      editType: request.editType,
+      originalRecipe: request.originalRecipe,
+      editedRecipe: request.editedRecipe,
+      description: request.description,
+      createdAt: existingIndex >= 0 ? mockRecipeEdits[existingIndex].createdAt : now,
+      updatedAt: now,
+      isExported: false,
+    };
+    if (existingIndex >= 0) {
+      mockRecipeEdits[existingIndex] = nextEdit;
+    } else {
+      mockRecipeEdits.unshift(nextEdit);
+    }
+    return { success: true, data: nextEdit };
+  },
+  exportKubejs: async () => ({
+    success: true,
+    data: {
+      exportId: 'mock_export',
+      targetPath: '/mock/kubejs/server_scripts/delightify/generated_recipes.js',
+      exportedEditIds: mockRecipeEdits.map((edit) => edit.editId),
+      generatedFiles: ['/mock/kubejs/server_scripts/delightify/generated_recipes.js'],
+      exportedAt: new Date().toISOString(),
+      scriptPreview: '// mock export',
     },
   }),
 

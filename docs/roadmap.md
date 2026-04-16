@@ -8,7 +8,7 @@
 ## 0. 项目目标与边界
 
 ### 0.1 产品目标（一句话）
-为整合包开发者提供一个"本地化、可视化、可审计"的 Minecraft 魔改工作台：导入模组 JAR → 建立知识库 → 可视化浏览/编辑配方 → 导出为 KubeJS / Datapack（LLM 仅作为可选辅助，不替代人工裁决）。
+为整合包开发者提供一个"本地化、可视化、可审计"的 Minecraft 魔改工作台：创建项目 → 导入 `delightify-exporter/export.sqlite` 到项目私有 `project.db` → 可视化浏览/编辑配方 → 导出为 KubeJS（Datapack 后置，LLM 仅作为可选辅助，不替代人工裁决）。
 
 ### 0.2 关键设计原则（必须长期坚持）
 1. **本地优先**：默认不依赖云端，数据与实例在本地闭环。
@@ -29,7 +29,7 @@
 > 建议采用"可运行的薄切片"策略：每个里程碑都能让用户完成一个端到端闭环，即使功能不全也要能跑通。
 
 - **✅ M0：工程骨架与约束落地（v0.1）** - 已完成
-- **✅ M1：全局知识库与 JAR 导入闭环（v0.2）** - 已完成
+- **✅ M1：项目私有数据库与数据导入闭环（v0.2）** - 已完成
 - **✅ M2：物品浏览器（可用级）+ 材质渲染（v0.3）** - 已完成
 - **🚧 M3：配方浏览器 + 配方类型元数据（v0.4）** - 进行中（基础框架完成）
 - **M4：可视化配方编辑 + 导出（v0.5）**
@@ -137,7 +137,7 @@
 ## 5. M3：配方浏览器 + 配方类型元数据（v0.4）🚧 进行中
 
 ### 5.1 目标
-用户能浏览配方，且 UI 按"配方类型"组织展示。
+用户能基于配方类型元数据浏览配方，并从物品浏览器无缝跳转到相关配方。
 
 ### 5.2 已完成
 - ✅ 配方类型类型定义（`RecipeTypeMetadata`, `FieldSpec`, `SlotSpec`）
@@ -146,33 +146,37 @@
 - ✅ 配方浏览器页面框架（搜索、类型筛选、列表展示）
 - ✅ 数据库连接优化（缓存 + 延迟关闭，解决 "client is closed" 问题）
 
-### 5.3 待完成
-- [ ] RecipeGrid/RecipeSlot 组件：按 field_specs 展示输入输出槽位
-- [ ] 按物品查询相关配方（作为输入/输出）
-- [ ] 配方详情页面/面板
-- [ ] 配方类型热重载
+### 5.3 当前收口项
+- [x] loader -> IPC -> preload -> renderer 的统一 recipe type 配置链
+- [x] 基于 template + field_specs 派生 layoutKind / inputSlots / outputSlots / catalystSlots
+- [x] RecipeBrowser 使用 metadata 显示类型名、图标和布局信息
+- [x] ItemBrowser 跳转“相关配方”，支持 input / output / both
+- [x] DebugTools 提供 recipe type cache 清理与统计信息
+- [ ] Electron 内手工冒烟回归
 
 ### 5.4 验收标准
-- 能看到某个物品相关配方（输入/输出）
-- 能按配方类型分组展示
-- 配方类型 JSON 修改后（开发模式）可快速生效（热加载可选）
+- 能看到某个物品相关配方（输入/输出/both）
+- 配方类型筛选、详情和卡片信息来自 metadata，而不是 `type_id` 猜测
+- 配方类型 JSON 修改后可通过“清缓存并刷新”重新加载
 
 ---
 
 ## 6. M4：可视化配方编辑 + 导出（v0.5）
 
 ### 6.1 目标
-实现"从 UI 编辑 → 写回配方文件 → 导出脚本"的闭环，哪怕只支持少量配方类型。
+实现"从 UI 编辑草稿 → 保存到 recipe_edits → 导出 KubeJS 脚本"的闭环，并确保所有已配置 recipe type 都能进入统一编辑器。
 
 ### 6.2 范围
-- RecipeEditor：槽位点击选物品、数量、tag/nbt（先 minimal）
-- Export：导出 KubeJS（优先）与 Datapack（可后置）
-- 项目目录写入：写到 `<modpack_root>/kubejs/`（遵守路径分层）
-- Snapshots：导出快照与回滚机制（最简版：时间戳目录）
+- RecipeEditor：三段式布局，支持 create / modify / disable
+- 表单编辑：已知字段类型走通用组件，复杂结构走 JSON 兜底
+- 实时预览：统一走 metadata 派生的布局 schema
+- Export：优先 KubeJS，目标文件为 `<modpack>/kubejs/server_scripts/delightify/generated_recipes.js`
+- Snapshots：导出前快照到 `<modpack>/.delightify/exports/<timestamp>/`
 
 ### 6.3 验收标准
-- 编辑一条配方后能导出成可用脚本（用户手动放进实例可运行）
-- 同一配方多次导出不会覆盖丢失（可通过 snapshots 解决）
+- 编辑一条配方后能保存到 `recipe_edits` 并再次打开继续编辑
+- `modify` / `disable` 导出时先生成 `event.remove({ id })`
+- 同一脚本多次导出会保留上一版快照
 
 ---
 
@@ -235,11 +239,11 @@ LLM 帮你"省时间"，但你永远有最终控制权（审阅工作流）。
   2) 验收清单（勾选）
   3) 风险/未决项
 
-### 10.2 下一步（建议从这里开始）
-建议我们把 **M2** 拆成 3 个可立即开干的小步：
-1. Items 查询 IPC 完善与测试
-2. ItemIcon 组件开发（材质读取 + 降级显示）
-3. ItemBrowser 页面实现（搜索、筛选、分页）
+### 10.2 下一步
+建议从这三件事继续推进：
+1. Electron 手工冒烟回归，验证浏览器、编辑器、导出链路
+2. 完善 KubeJS serializer 的更多 recipe type 专用 builder
+3. 继续收口 README / 项目结构文档中的旧 `JAR + global.db` 叙事
 
 ---
 
@@ -252,4 +256,4 @@ LLM 帮你"省时间"，但你永远有最终控制权（审阅工作流）。
 
 ---
 
-*最后更新：2026-03-20 - M1 阶段已完成*
+*最后更新：2026-04-16 - v0.4 收口与 v0.5 起步计划同步完成*

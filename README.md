@@ -13,12 +13,12 @@
 
 整合包开发者在魔改配方时面临诸多痛点：需要手动翻阅文档才能找到物品 ID、手写 JSON 且无法直观预览效果、不同模组的配方格式各异难以统一、缺乏可视化工具来管理大量配方……
 
-**Delightify** 是专为整合包开发者打造的**可视化配方魔改工作台**。通过导入模组 JAR 文件，自动解析并建立物品、配方、材质、翻译的**本地知识数据库**；提供**可视化配方编辑器**，拖拽式操作，物品图标实时渲染，所见即所得；内置 **AI 辅助功能**（可选），针对批量迁移场景提供智能建议，但用户始终掌控最终决策。支持导出为 KubeJS、Datapack 等主流格式，未来规划扩展到附魔、战利品表等更多魔改类型。
+**Delightify** 是专为整合包开发者打造的**可视化配方魔改工作台**。当前主流程以“项目”为中心：先创建或打开整合包项目，再检测整合包目录中的 `delightify-exporter/export.sqlite`，把物品、配方、标签等数据导入项目私有的 `.delightify/project.db`；随后在物品浏览器、配方浏览器和元数据驱动的配方编辑器中完成浏览、修改与导出。内置 **AI 辅助功能** 仍是后续可选能力，不影响本地闭环使用。
 
 ### ✨ 核心特性
 
-- 🗄️ **模组知识库**：导入模组 JAR，自动解析并持久化物品、配方、材质、翻译数据，建立本地数据库
-- 🎨 **可视化配方编辑器**：拖拽式操作，物品图标实时渲染，3×3 工作台/烹饪锅等多种配方类型可视化呈现
+- 🗄️ **项目私有知识库**：检测 `delightify-exporter/export.sqlite` 并导入到项目私有 `project.db`，每个整合包拥有独立数据工作区
+- 🎨 **可视化配方编辑器**：元数据驱动的字段表单 + 槽位预览 + JSON 兜底，覆盖多种配方类型
 - 🔍 **物品浏览器**：按模组/类别/标签筛选，材质图标展示，快速定位目标物品
 - 🤖 **AI 辅助转换**（可选功能）：对于批量迁移场景，支持 LLM 智能建议配方类型，提供置信度评分，人工审核确认
 - 📤 **多格式导出**：KubeJS Script/JSON、原版 Datapack，一键生成可用脚本
@@ -94,10 +94,10 @@ Electron 窗口将自动打开
 
 ### 📖 典型工作流
 
-**第一步：导入模组 JAR**
+**第一步：导入项目数据**
 ```
-→ 自动解析 farmersdelight-1.20.jar
-→ 识别到 127 个物品，89 个配方，341 张材质
+→ 在整合包目录中检测 delightify-exporter/export.sqlite
+→ 导入 127 个物品、89 个配方、341 条标签与模组信息到 .delightify/project.db
 ```
 
 **第二步：浏览物品库**
@@ -107,7 +107,7 @@ Electron 窗口将自动打开
 - 番茄所属的物品标签（forge:vegetables 等）
 
 **第三步：可视化编辑配方**
-打开「番茄沙拉」配方，在 3×3 格子中拖拽调整材料，实时预览生成的 KubeJS 代码：
+打开一个配方后，在统一编辑器中修改字段、预览槽位布局，并实时查看最终 JSON：
 ```javascript
 ServerEvents.recipes(event => {
   event.custom({
@@ -127,7 +127,7 @@ ServerEvents.recipes(event => {
 上传旧版整合包的配方 JSON → AI 建议转换为 farmersdelight:cooking → 逐条审核，一键确认
 
 **第五步：导出**
-生成完整的 KubeJS 脚本，直接放入整合包的 kubejs/server_scripts/ 目录
+生成完整的 KubeJS 脚本，输出到 `<modpack>/kubejs/server_scripts/delightify/generated_recipes.js`，并自动保留上一版快照
 
 ### 📚 文档链接
 
@@ -226,12 +226,12 @@ MIT License - 详见 [LICENSE](LICENSE)
 
 Modpack developers face many pain points when modifying recipes: looking up item IDs in documentation, writing JSON blindly without visual preview, dealing with different recipe formats across mods, and lacking visual tools to manage large numbers of recipes.
 
-**Delightify** is a **visual recipe modification workbench** built for modpack developers. By importing mod JAR files, it automatically parses and builds a **local knowledge database** of items, recipes, textures, and translations. It provides a **visual recipe editor** with drag-and-drop operations, real-time item icon rendering, and WYSIWYG editing. Built-in **AI assistance** (optional) provides intelligent suggestions for bulk migration scenarios, while users always retain full control over final decisions. Supports export to KubeJS, Datapack, and other mainstream formats, with future plans to expand to enchantments, loot tables, and more.
+**Delightify** is a **visual recipe modification workbench** built for modpack developers. The current production workflow is project-centric: create or open a modpack project, detect `delightify-exporter/export.sqlite` inside the modpack, import the data into the project's private `.delightify/project.db`, then browse, edit, and export recipes through metadata-driven tools. AI-assisted migration remains optional future work rather than a dependency for the core local workflow.
 
 ### ✨ Features
 
-- 🗄️ **Mod Knowledge Base**: Import mod JARs, auto-parse and persist items/recipes/textures/translations into a local database
-- 🎨 **Visual Recipe Editor**: Drag-and-drop operation, real-time item icon rendering, visual presentation of 3×3 crafting table, cooking pot, and more
+- 🗄️ **Project-Scoped Knowledge Base**: Detect `delightify-exporter/export.sqlite` and import it into a private `project.db` per modpack
+- 🎨 **Visual Recipe Editor**: Metadata-driven field forms, slot previews, and JSON fallback for many recipe types
 - 🔍 **Item Browser**: Filter by mod/category/tag, display texture icons, quickly locate target items
 - 🤖 **AI-Assisted Conversion** (optional): For bulk migration scenarios, supports LLM recipe type suggestions with confidence scoring and manual review
 - 📤 **Multi-format Export**: KubeJS Script/JSON, vanilla Datapack, one-click script generation
@@ -261,10 +261,10 @@ The Electron window will open automatically.
 
 ### 📖 Typical Workflow
 
-**Step 1: Import Mod JAR**
+**Step 1: Import Project Data**
 ```
-→ Auto-parse farmersdelight-1.20.jar
-→ Detected 127 items, 89 recipes, 341 textures
+→ Detect delightify-exporter/export.sqlite in the modpack
+→ Import 127 items, 89 recipes, tags, and mod metadata into .delightify/project.db
 ```
 
 **Step 2: Browse Item Library**
@@ -274,7 +274,7 @@ Search for "tomato" in the Item Browser to see:
 - Item tags for tomato (forge:vegetables, etc.)
 
 **Step 3: Visual Recipe Editing**
-Open the "Tomato Soup" recipe, drag and drop ingredients in the 3×3 grid, and preview the generated KubeJS code in real time:
+Open a recipe, edit fields in the unified editor, preview the slot layout, and inspect the final JSON in real time:
 ```javascript
 ServerEvents.recipes(event => {
   event.custom({
@@ -294,7 +294,7 @@ ServerEvents.recipes(event => {
 Upload legacy modpack recipe JSON → AI suggests conversion to farmersdelight:cooking → Review each entry and confirm with one click
 
 **Step 5: Export**
-Generate a complete KubeJS script and place it directly in your modpack's kubejs/server_scripts/ directory
+Generate a KubeJS script at `<modpack>/kubejs/server_scripts/delightify/generated_recipes.js` and keep a timestamped snapshot of the previous export
 
 ### 📚 Documentation
 

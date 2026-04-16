@@ -51,8 +51,8 @@ const en: TranslationData = {
     quickStats: 'Overview',
     resources: 'Resources',
     step1: {
-      title: 'Import Mod JARs',
-      description: 'Import Minecraft mod JAR files to automatically parse items, recipes, and textures',
+      title: 'Import Project Data',
+      description: 'Detect delightify-exporter/export.sqlite inside the modpack and import it into the current project database',
       action: 'Import Now',
     },
     step2: {

@@ -32,12 +32,22 @@ export const IPC_CHANNELS = {
   RECIPES_QUERY: 'recipes:query',
   RECIPES_GET_TYPES: 'recipes:get-types',
   RECIPES_GET_DETAIL: 'recipes:get-detail',
+  RECIPES_GET_RELATED: 'recipes:get-related',
+
+  // Recipe type metadata
+  RECIPE_TYPES_GET_ALL: 'recipe-types:get-all',
+  RECIPE_TYPES_GET: 'recipe-types:get',
+  RECIPE_TYPES_GET_BY_MOD: 'recipe-types:get-by-mod',
+  RECIPE_TYPES_CLEAR_CACHE: 'recipe-types:clear-cache',
+  RECIPE_TYPES_GET_STATS: 'recipe-types:get-stats',
 
   // Recipe editing
   RECIPE_EDIT_CREATE: 'recipe-edit:create',
   RECIPE_EDIT_UPDATE: 'recipe-edit:update',
   RECIPE_EDIT_DELETE: 'recipe-edit:delete',
   RECIPE_EDIT_LIST: 'recipe-edit:list',
+  RECIPE_EDIT_GET: 'recipe-edit:get',
+  RECIPE_EDIT_SAVE: 'recipe-edit:save',
 
   // Export
   EXPORT_KUBEJS: 'export:kubejs',

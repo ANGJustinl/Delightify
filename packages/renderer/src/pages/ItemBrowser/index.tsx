@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { Item, SearchField } from '@delightify/shared';
 import type { ItemCategory } from '../../components/CategoryLegend';
 import ItemCard, { ItemListRow, ItemCompactRow, ItemDetailCard } from '../../components/ItemCard';
@@ -30,6 +31,7 @@ type ViewMode = typeof VIEW_MODES[number];
 
 export default function ItemBrowser(): React.ReactElement {
   const { currentProject } = useProjectStore();
+  const navigate = useNavigate();
   
   // 数据状态
   const [items, setItems] = useState<Item[]>([]);
@@ -265,6 +267,16 @@ export default function ItemBrowser(): React.ReactElement {
 
   // 获取当前搜索字段的显示文本
   const currentSearchFieldLabel = SEARCH_FIELD_OPTIONS.find(opt => opt.value === filters.searchField)?.label || '全部';
+
+  const openRelatedRecipes = (direction: 'input' | 'output' | 'both') => {
+    if (!selectedItem) return;
+    navigate('/recipes', {
+      state: {
+        relatedItemId: selectedItem.itemId,
+        relatedDirection: direction,
+      },
+    });
+  };
 
   // ========== 多选功能 ==========
   
@@ -687,6 +699,23 @@ export default function ItemBrowser(): React.ReactElement {
             标签: <strong>{filters.tag}</strong>
             <button onClick={() => updateFilter('tag', '')}>×</button>
           </span>
+        )}
+        {selectedItem && !isMultiSelectMode && (
+          <>
+            <span className={styles.filterTag}>
+              当前物品: <strong>{selectedItem.displayName || selectedItem.itemId}</strong>
+              <button onClick={() => setSelectedItem(null)}>×</button>
+            </span>
+            <button className={styles.clearFiltersBtn} onClick={() => openRelatedRecipes('both')}>
+              查看相关配方
+            </button>
+            <button className={styles.clearFiltersBtn} onClick={() => openRelatedRecipes('input')}>
+              作为输入
+            </button>
+            <button className={styles.clearFiltersBtn} onClick={() => openRelatedRecipes('output')}>
+              作为输出
+            </button>
+          </>
         )}
       </div>
 

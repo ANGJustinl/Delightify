@@ -1,91 +1,132 @@
 /**
- * Recipe types - v2.2
- * 
- * 根据 reference_sql/export.sqlite 样例调整
- * 新增配方类型元数据系统
+ * Recipe types - v3.0
+ *
+ * 配方元数据、配方查询、编辑与导出相关的共享类型
  */
 
 // ============================================================================
-// 配方类型元数据（来自 config/recipe_types/*.json）
+// 配方类型磁盘配置模型（snake_case）
 // ============================================================================
+
+export interface DiskFieldSpec {
+  required: boolean;
+  type: 'string' | 'integer' | 'float' | 'boolean' | 'array' | 'object' | 'ingredient' | 'item_stack' | 'item_tag';
+  default?: unknown;
+  description?: string;
+  constant?: string;
+  min_items?: number;
+  max_items?: number;
+  range?: [number, number];
+  unit?: string;
+}
+
+export interface DiskRecipeTypeDefinition {
+  recipe_type_id: string;
+  display_name: string;
+  description?: string;
+  icon?: string;
+  template: Record<string, unknown>;
+  field_specs: Record<string, DiskFieldSpec>;
+  suitable_for?: SuitableFor;
+  incompatible_with?: Record<string, unknown>;
+  prompt_template?: {
+    description?: string;
+    template: string;
+  };
+  examples?: Array<{
+    name: string;
+    recipe: Record<string, unknown>;
+  }>;
+}
+
+export interface DiskRecipeTypeConfig {
+  mod_info: {
+    mod_id: string;
+    mod_name: string;
+    version?: string;
+    description?: string;
+  };
+  recipe_types: DiskRecipeTypeDefinition[];
+}
+
+// ============================================================================
+// 运行时归一化模型（camelCase）
+// ============================================================================
+
+export type RecipeLayoutKind =
+  | 'crafting_grid'
+  | 'ingredient_list'
+  | 'single_input'
+  | 'dual_input'
+  | 'generic';
+
+export type RecipeOutputLayoutKind = 'single_output' | 'multi_output' | 'none';
 
 /** 字段定义 */
 export interface FieldSpec {
-  /** 是否必填 */
   required: boolean;
-  /** 字段类型 */
   type: 'string' | 'integer' | 'float' | 'boolean' | 'array' | 'object' | 'ingredient' | 'item_stack' | 'item_tag';
-  /** 默认值 */
   default?: unknown;
-  /** 描述 */
   description?: string;
-  /** 常量值（如果指定，该字段只能是此值） */
   constant?: string;
-  /** 数组最小长度 */
   minItems?: number;
-  /** 数组最大长度 */
   maxItems?: number;
-  /** 数值范围 [min, max] */
   range?: [number, number];
-  /** 单位 */
   unit?: string;
+}
+
+export interface RuntimeRecipeField {
+  key: string;
+  spec: FieldSpec;
+  section: 'primary' | 'advanced';
 }
 
 /** 槽位定义 */
 export interface SlotSpec {
-  /** 槽位ID */
   slotId: string;
-  /** 槽位类型 */
   type: 'input' | 'output' | 'catalyst' | 'fluid';
-  /** 显示名称 */
+  fieldKey: string;
   displayName?: string;
-  /** 是否必需 */
   required: boolean;
-  /** 是否支持标签 */
   acceptsTag?: boolean;
-  /** 槽位位置（在网格中的行列） */
   position?: { row: number; col: number };
 }
 
 /** 适用场景 */
 export interface SuitableFor {
-  /** 适用的物品分类 */
   itemCategories?: string[];
-  /** 关键词 */
   keywords?: string[];
-  /** 输入数量范围 */
   inputCount?: { min: number; max: number };
-  /** 输出数量范围 */
   outputCount?: { min: number; max: number };
-  /** 典型模式描述 */
   typicalPatterns?: string[];
 }
 
 /** 配方类型元数据 */
 export interface RecipeTypeMetadata {
-  /** 配方类型ID (如 "minecraft:crafting_shaped") */
   recipeTypeId: string;
-  /** 显示名称 */
   displayName: string;
-  /** 描述 */
   description?: string;
-  /** 图标物品ID */
   icon?: string;
-  /** 配方模板 */
   template: Record<string, unknown>;
-  /** 字段定义映射 */
   fieldSpecs: Record<string, FieldSpec>;
-  /** 输入槽位定义 */
+  fieldOrder: string[];
+  editorFields: RuntimeRecipeField[];
+  layoutKind: RecipeLayoutKind;
+  outputLayoutKind: RecipeOutputLayoutKind;
   inputSlots: SlotSpec[];
-  /** 输出槽位定义 */
   outputSlots: SlotSpec[];
-  /** 适用场景 */
+  catalystSlots: SlotSpec[];
   suitableFor?: SuitableFor;
-  /** 所属模组ID */
   modId: string;
+  modName?: string;
+  examples?: Array<{
+    name: string;
+    recipe: Record<string, unknown>;
+  }>;
+  sourceFile?: string;
 }
 
-/** 配方类型配置文件结构 */
+/** 配方类型配置文件结构（运行时） */
 export interface RecipeTypeConfig {
   modInfo: {
     modId: string;
@@ -96,84 +137,83 @@ export interface RecipeTypeConfig {
   recipeTypes: RecipeTypeMetadata[];
 }
 
+export interface RecipeTypeStats {
+  total: number;
+  byMod: Record<string, number>;
+}
+
 // ============================================================================
 // 配方数据（来自数据库）
 // ============================================================================
 
-/** 配方信息（与附属Mod导出结构一致） */
 export interface Recipe {
-  /** 完整配方ID */
   recipeId: string;
-  /** 配方类型ID (如 "minecraft:smoking") */
   typeId: string;
-  /** 所属模组ID */
   modid: string;
-  /** 配方哈希 */
   hash: string;
-  /** 原始JSON */
   rawJson?: string;
-  /** 是否未解析 */
   unparsed: boolean;
 }
 
-/** 配方查询参数 */
+export type RecipeRelatedDirection = 'input' | 'output' | 'both';
+
 export interface RecipeQueryParams {
-  /** 搜索关键词 */
   search?: string;
-  /** 按模组筛选 */
   modid?: string;
-  /** 按配方类型筛选 */
   typeId?: string;
-  /** 页码 */
   page?: number;
-  /** 每页数量 */
   pageSize?: number;
 }
 
-/** 配方类型信息 */
 export interface RecipeTypeInfo {
-  /** 配方类型ID */
   typeId: string;
-  /** 显示名称（可自定义） */
   displayName: string;
-  /** 配方数量 */
   recipeCount: number;
+  icon?: string;
+  modId?: string;
+  layoutKind?: RecipeLayoutKind;
 }
 
-/** 配方编辑记录 */
+export interface RelatedRecipeResult {
+  recipes: Recipe[];
+  direction: RecipeRelatedDirection;
+  itemId: string;
+}
+
+// ============================================================================
+// 配方编辑与导出
+// ============================================================================
+
 export interface RecipeEdit {
-  /** 编辑记录ID */
   editId: string;
-  /** 修改的配方ID */
   recipeId: string;
-  /** 编辑类型 */
   editType: 'create' | 'modify' | 'disable' | 'delete' | 'restore';
-  /** 原始配方（修改前） */
   originalRecipe?: string;
-  /** 修改后的配方 */
   editedRecipe: string;
-  /** 编辑说明 */
   description?: string;
-  /** 创建时间 */
   createdAt: string;
-  /** 更新时间 */
   updatedAt: string;
-  /** 是否已导出 */
   isExported: boolean;
-  /** 导出时间 */
   exportedAt?: string;
+  typeId?: string;
+  modid?: string;
 }
 
-/** 创建配方编辑请求 */
-export interface CreateRecipeEditRequest {
-  /** 配方ID */
+export interface RecipeEditSaveRequest {
+  editId?: string;
   recipeId: string;
-  /** 编辑类型 */
-  editType: RecipeEdit['editType'];
-  /** 原始配方JSON */
+  editType: 'create' | 'modify' | 'disable';
   originalRecipe?: string;
-  /** 修改后的配方JSON */
   editedRecipe: string;
-  /** 编辑说明 */
   description?: string;
+}
+
+export interface ExportKubejsResult {
+  exportId: string;
+  targetPath: string;
+  snapshotPath?: string;
+  exportedEditIds: string[];
+  generatedFiles: string[];
+  exportedAt: string;
+  scriptPreview?: string;
 }

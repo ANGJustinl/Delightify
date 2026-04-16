@@ -11,8 +11,8 @@ import { fileURLToPath } from 'url';
 import type {
   RecipeTypeDefinition,
   ItemCategoryConfig,
-  RecipeTypesFile,
 } from '@delightify/shared';
+import { loadAllRecipeTypes } from './recipe-types/loader';
 
 // 获取当前文件目录（兼容 CommonJS 和 ES Modules）
 // Get current file directory (compatible with CommonJS and ES Modules)
@@ -180,29 +180,15 @@ export class ConfigLoader {
    * @returns 配方类型定义数组 / Array of recipe type definitions
    */
   async loadRecipeTypes(): Promise<RecipeTypeDefinition[]> {
-    const recipeTypes: RecipeTypeDefinition[] = [];
-    const builtinDir = path.join(this.configPath, 'recipe_types', 'builtin');
-    const customDir = path.join(this.configPath, 'recipe_types', 'custom');
-
-    // 加载内置配方类型 / Load builtin recipe types
-    const builtinFiles = await this.readJsonFiles(builtinDir);
-    for (const file of builtinFiles) {
-      const data = await this.parseJsonFile<RecipeTypesFile>(file);
-      if (data?.recipeTypes && Array.isArray(data.recipeTypes)) {
-        recipeTypes.push(...data.recipeTypes);
-      }
-    }
-
-    // 加载自定义配方类型 / Load custom recipe types
-    const customFiles = await this.readJsonFiles(customDir);
-    for (const file of customFiles) {
-      const data = await this.parseJsonFile<RecipeTypesFile>(file);
-      if (data?.recipeTypes && Array.isArray(data.recipeTypes)) {
-        recipeTypes.push(...data.recipeTypes);
-      }
-    }
-
-    return recipeTypes;
+    const recipeTypes = await loadAllRecipeTypes();
+    return recipeTypes.map((recipeType) => ({
+      id: recipeType.recipeTypeId,
+      name: recipeType.displayName,
+      description: recipeType.description,
+      inputSlots: recipeType.inputSlots.length,
+      outputSlots: recipeType.outputSlots.length,
+      icon: recipeType.icon,
+    }));
   }
 
   /**

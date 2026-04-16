@@ -10,11 +10,14 @@ import { IPC_CHANNELS } from '@delightify/shared';
 import type { 
   IpcResponse, 
   Recipe,
+  RecipeRelatedDirection,
   RecipeQueryParams,
   RecipeTypeInfo,
 } from '@delightify/shared';
-import { createProjectDbClient, closeProjectDbClient } from '../services/database';
+import { createProjectDbClient } from '../services/database';
 import { appPaths } from '../services/paths';
+import { loadAllRecipeTypes } from '../services/recipe-types/loader';
+import { recipeMatchesItem } from '../services/recipes/utils';
 
 export function registerRecipesHandlers(): void {
   // RECIPES_QUERY: 查询配方
@@ -89,6 +92,8 @@ export function registerRecipesHandlers(): void {
     try {
       const dbPath = appPaths.projectDb(projectPath);
       const db = createProjectDbClient(dbPath);
+      const metadata = await loadAllRecipeTypes();
+      const metadataById = new Map(metadata.map((type) => [type.recipeTypeId, type]));
       
       const result = await db.execute(`
         SELECT type_id, COUNT(*) as count 
@@ -100,8 +105,11 @@ export function registerRecipesHandlers(): void {
 
       const types: RecipeTypeInfo[] = result.rows.map((row: any) => ({
         typeId: row.type_id,
-        displayName: row.type_id.split(':').pop() || row.type_id, // 默认显示名称
+        displayName: metadataById.get(row.type_id)?.displayName || row.type_id.split(':').pop() || row.type_id,
         recipeCount: Number(row.count),
+        icon: metadataById.get(row.type_id)?.icon,
+        modId: metadataById.get(row.type_id)?.modId,
+        layoutKind: metadataById.get(row.type_id)?.layoutKind,
       }));
       
       return { success: true, data: types };
@@ -145,6 +153,50 @@ export function registerRecipesHandlers(): void {
       };
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : '获取详情失败';
+      return { success: false, error: errorMessage };
+    }
+  });
+
+  ipcMain.handle(IPC_CHANNELS.RECIPES_GET_RELATED, async (
+    _event,
+    projectPath: string,
+    itemId: string,
+    direction: RecipeRelatedDirection = 'both'
+  ): Promise<IpcResponse<{ recipes: Recipe[]; direction: RecipeRelatedDirection; itemId: string }>> => {
+    try {
+      const dbPath = appPaths.projectDb(projectPath);
+      const db = createProjectDbClient(dbPath);
+      const result = await db.execute({
+        sql: `
+          SELECT *
+          FROM recipes
+          WHERE raw_json LIKE ?
+          ORDER BY recipe_id
+        `,
+        args: [`%${itemId.replace(/[%_]/g, '')}%`],
+      });
+
+      const recipes: Recipe[] = result.rows
+        .map((row: any) => ({
+          recipeId: row.recipe_id,
+          typeId: row.type_id,
+          modid: row.modid,
+          hash: row.hash,
+          rawJson: row.raw_json,
+          unparsed: Boolean(row.unparsed),
+        }))
+        .filter((recipe) => recipeMatchesItem(recipe.rawJson, itemId, direction));
+
+      return {
+        success: true,
+        data: {
+          recipes,
+          direction,
+          itemId,
+        },
+      };
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : '获取相关配方失败';
       return { success: false, error: errorMessage };
     }
   });

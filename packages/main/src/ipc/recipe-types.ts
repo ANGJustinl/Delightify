@@ -5,7 +5,8 @@
  */
 
 import { ipcMain } from 'electron';
-import type { IpcResponse, RecipeTypeMetadata } from '@delightify/shared';
+import { IPC_CHANNELS } from '@delightify/shared';
+import type { IpcResponse, RecipeTypeMetadata, RecipeTypeStats } from '@delightify/shared';
 import {
   loadAllRecipeTypes,
   getRecipeType,
@@ -15,8 +16,7 @@ import {
 } from '../services/recipe-types/loader';
 
 export function registerRecipeTypesHandlers(): void {
-  // RECIPE_TYPES_GET_ALL: 获取所有配方类型
-  ipcMain.handle('recipe-types:get-all', async (): Promise<IpcResponse<RecipeTypeMetadata[]>> => {
+  ipcMain.handle(IPC_CHANNELS.RECIPE_TYPES_GET_ALL, async (): Promise<IpcResponse<RecipeTypeMetadata[]>> => {
     try {
       const types = await loadAllRecipeTypes();
       return { success: true, data: types };
@@ -26,8 +26,7 @@ export function registerRecipeTypesHandlers(): void {
     }
   });
 
-  // RECIPE_TYPES_GET: 获取单个配方类型
-  ipcMain.handle('recipe-types:get', async (
+  ipcMain.handle(IPC_CHANNELS.RECIPE_TYPES_GET, async (
     _event,
     recipeTypeId: string
   ): Promise<IpcResponse<RecipeTypeMetadata | null>> => {
@@ -40,8 +39,7 @@ export function registerRecipeTypesHandlers(): void {
     }
   });
 
-  // RECIPE_TYPES_GET_BY_MOD: 按模组获取配方类型
-  ipcMain.handle('recipe-types:get-by-mod', async (
+  ipcMain.handle(IPC_CHANNELS.RECIPE_TYPES_GET_BY_MOD, async (
     _event,
     modId: string
   ): Promise<IpcResponse<RecipeTypeMetadata[]>> => {
@@ -54,8 +52,7 @@ export function registerRecipeTypesHandlers(): void {
     }
   });
 
-  // RECIPE_TYPES_CLEAR_CACHE: 清除缓存（热重载）
-  ipcMain.handle('recipe-types:clear-cache', async (): Promise<IpcResponse<void>> => {
+  ipcMain.handle(IPC_CHANNELS.RECIPE_TYPES_CLEAR_CACHE, async (): Promise<IpcResponse<void>> => {
     try {
       clearRecipeTypeCache();
       return { success: true, data: undefined };
@@ -65,11 +62,7 @@ export function registerRecipeTypesHandlers(): void {
     }
   });
 
-  // RECIPE_TYPES_GET_STATS: 获取统计信息
-  ipcMain.handle('recipe-types:get-stats', async (): Promise<IpcResponse<{
-    total: number;
-    byMod: Record<string, number>;
-  }>> => {
+  ipcMain.handle(IPC_CHANNELS.RECIPE_TYPES_GET_STATS, async (): Promise<IpcResponse<RecipeTypeStats>> => {
     try {
       const stats = await getRecipeTypeStats();
       return { success: true, data: stats };

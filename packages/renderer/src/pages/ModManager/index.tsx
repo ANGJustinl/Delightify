@@ -164,7 +164,7 @@ const ProgressBar: React.FC<ProgressBarProps> = ({ progress }) => {
 export default function DataImportPage(): React.ReactElement {
   const { t } = useI18n();
   const location = useLocation();
-  const { currentProject, loadProjects } = useProjectStore();
+  const { currentProject, loadProjects, openProject } = useProjectStore();
   const {
     isDetecting,
     detectedFilePath,
@@ -184,16 +184,6 @@ export default function DataImportPage(): React.ReactElement {
 
   const [currentStep, setCurrentStep] = useState(0);
   const steps = ['检测数据', '预览确认', '执行导入'];
-
-  // 自动开始检测（如果通过导航传入参数）
-  useEffect(() => {
-    const state = location.state as { autoStart?: boolean; projectId?: string } | undefined;
-    if (state?.autoStart && currentProject) {
-      handleDetect();
-      // 清除导航状态
-      window.history.replaceState({}, document.title);
-    }
-  }, [location.state, currentProject]);
 
   // 检测数据文件
   const handleDetect = useCallback(async () => {
@@ -220,6 +210,20 @@ export default function DataImportPage(): React.ReactElement {
       console.log('[DataImport] File not found');
     }
   }, [currentProject, detectDataFile, validateDataFile, resetState]);
+
+  // 自动开始检测（如果通过导航传入参数）
+  useEffect(() => {
+    const state = location.state as { autoStart?: boolean; projectId?: string } | undefined;
+    if (state?.projectId && currentProject?.id !== state.projectId) {
+      openProject(state.projectId).catch(console.error);
+      return;
+    }
+
+    if (state?.autoStart && currentProject) {
+      handleDetect();
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state, currentProject, openProject, handleDetect]);
 
   // 开始导入
   const handleImport = useCallback(async () => {

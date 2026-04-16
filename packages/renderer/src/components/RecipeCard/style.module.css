@@ -33,11 +33,21 @@
 .typeBadge {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   padding: 4px 10px;
   border-radius: 6px;
   font-size: 12px;
   font-weight: 500;
   width: fit-content;
+}
+
+.typeBadgeIcon {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 /* 配方主体 */
@@ -166,6 +176,12 @@
   align-items: center;
   color: var(--text-secondary);
   font-size: 10px;
+}
+
+.outputMore {
+  font-size: 10px;
+  color: var(--text-secondary);
+  margin-left: 4px;
 }
 
 /* 底部信息 */

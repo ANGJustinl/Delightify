@@ -89,12 +89,45 @@ export const browserElectronAPI = {
   recipesQuery: async () => ({ success: true, data: { recipes: [], total: 0 } }),
   recipesGetTypes: async () => ({ success: true, data: [] }),
   recipesGetDetail: async () => ({ success: true, data: null }),
+  recipesGetRelated: async (_projectPath: string, itemId: string, direction: 'input' | 'output' | 'both') => ({
+    success: true,
+    data: { recipes: [], itemId, direction },
+  }),
 
   // ========== 配方类型元数据 ==========
   recipeTypesGetAll: async () => ({ success: true, data: [] }),
   recipeTypesGet: async () => ({ success: true, data: null }),
   recipeTypesGetByMod: async () => ({ success: true, data: [] }),
   recipeTypesClearCache: async () => ({ success: true }),
+  recipeTypesGetStats: async () => ({ success: true, data: { total: 0, byMod: {} } }),
+
+  // ========== 配方编辑 / 导出 ==========
+  recipeEditsList: async () => ({ success: true, data: [] }),
+  recipeEditsGet: async () => ({ success: true, data: null }),
+  recipeEditsSave: async (_projectPath: string, request: any) => ({
+    success: true,
+    data: {
+      editId: request.editId || 'browser-edit',
+      recipeId: request.recipeId,
+      editType: request.editType,
+      originalRecipe: request.originalRecipe,
+      editedRecipe: request.editedRecipe,
+      description: request.description,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      isExported: false,
+    },
+  }),
+  exportKubejs: async () => ({
+    success: true,
+    data: {
+      exportId: 'browser-export',
+      targetPath: '/mock/generated_recipes.js',
+      exportedEditIds: [],
+      generatedFiles: ['/mock/generated_recipes.js'],
+      exportedAt: new Date().toISOString(),
+    },
+  }),
 
   // ========== 通用工具 ==========
   openExternal: async (url: string) => {

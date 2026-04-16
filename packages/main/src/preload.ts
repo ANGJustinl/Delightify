@@ -39,6 +39,19 @@ const IPC_CHANNELS = {
   RECIPES_QUERY: 'recipes:query',
   RECIPES_GET_TYPES: 'recipes:get-types',
   RECIPES_GET_DETAIL: 'recipes:get-detail',
+  RECIPES_GET_RELATED: 'recipes:get-related',
+
+  // Recipe type metadata
+  RECIPE_TYPES_GET_ALL: 'recipe-types:get-all',
+  RECIPE_TYPES_GET: 'recipe-types:get',
+  RECIPE_TYPES_GET_BY_MOD: 'recipe-types:get-by-mod',
+  RECIPE_TYPES_CLEAR_CACHE: 'recipe-types:clear-cache',
+  RECIPE_TYPES_GET_STATS: 'recipe-types:get-stats',
+
+  // Recipe edits
+  RECIPE_EDIT_LIST: 'recipe-edit:list',
+  RECIPE_EDIT_GET: 'recipe-edit:get',
+  RECIPE_EDIT_SAVE: 'recipe-edit:save',
 
   // Debug
   DEBUG_DB_TABLES: 'debug:db-tables',
@@ -93,8 +106,25 @@ contextBridge.exposeInMainWorld('electronAPI', {
   recipesGetTypes: (projectPath: string) => ipcRenderer.invoke(IPC_CHANNELS.RECIPES_GET_TYPES, projectPath),
   recipesGetDetail: (projectPath: string, recipeId: string) => 
     ipcRenderer.invoke(IPC_CHANNELS.RECIPES_GET_DETAIL, projectPath, recipeId),
+  recipesGetRelated: (projectPath: string, itemId: string, direction: unknown) =>
+    ipcRenderer.invoke(IPC_CHANNELS.RECIPES_GET_RELATED, projectPath, itemId, direction),
 
-  // ========== 通用工具 ==========
+  // ========== 配方类型元数据 ==========
+  recipeTypesGetAll: () => ipcRenderer.invoke(IPC_CHANNELS.RECIPE_TYPES_GET_ALL),
+  recipeTypesGet: (recipeTypeId: string) => ipcRenderer.invoke(IPC_CHANNELS.RECIPE_TYPES_GET, recipeTypeId),
+  recipeTypesGetByMod: (modId: string) => ipcRenderer.invoke(IPC_CHANNELS.RECIPE_TYPES_GET_BY_MOD, modId),
+  recipeTypesClearCache: () => ipcRenderer.invoke(IPC_CHANNELS.RECIPE_TYPES_CLEAR_CACHE),
+  recipeTypesGetStats: () => ipcRenderer.invoke(IPC_CHANNELS.RECIPE_TYPES_GET_STATS),
+
+  // ========== 配方编辑 / 导出 ==========
+  recipeEditsList: (projectPath: string) => ipcRenderer.invoke(IPC_CHANNELS.RECIPE_EDIT_LIST, projectPath),
+  recipeEditsGet: (projectPath: string, editId: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.RECIPE_EDIT_GET, projectPath, editId),
+  recipeEditsSave: (projectPath: string, request: unknown) =>
+    ipcRenderer.invoke(IPC_CHANNELS.RECIPE_EDIT_SAVE, projectPath, request),
+  exportKubejs: (projectPath: string) => ipcRenderer.invoke('export:kubejs', projectPath),
+
+  // ========== 通用工具 ==========  
   openExternal: (url: string) => ipcRenderer.invoke('shell:open-external', url),
 
   // ========== 调试 ==========

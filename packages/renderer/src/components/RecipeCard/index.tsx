@@ -10,12 +10,13 @@
  */
 
 import React, { useMemo, useState } from 'react';
-import type { Recipe } from '@delightify/shared';
+import type { Recipe, RecipeTypeMetadata } from '@delightify/shared';
 import ItemIcon from '../ItemIcon';
 import styles from './style.module.css';
 
 interface RecipeCardProps {
   recipe: Recipe;
+  recipeType?: RecipeTypeMetadata | null;
   selected?: boolean;
   onClick?: () => void;
   onDoubleClick?: () => void;
@@ -25,6 +26,7 @@ interface RecipeSlot {
   item?: string;
   tag?: string;
   count?: number;
+  chance?: number;
 }
 
 interface ParseInfo {
@@ -89,14 +91,45 @@ function extractItemId(data: any): string | undefined {
   return undefined;
 }
 
+function extractRecipeSlot(data: any): RecipeSlot | undefined {
+  if (!data) return undefined;
+
+  if (typeof data === 'string') {
+    return { item: data, count: 1 };
+  }
+
+  if (Array.isArray(data)) {
+    for (const entry of data) {
+      const slot = extractRecipeSlot(entry);
+      if (slot) return slot;
+    }
+    return undefined;
+  }
+
+  if (typeof data === 'object') {
+    const itemId = extractItemId(data);
+    const count = typeof data.count === 'number' ? data.count : 1;
+    const chance = typeof data.chance === 'number' ? data.chance : undefined;
+    if (itemId?.startsWith('tag:')) {
+      return { tag: itemId.slice(4), count, chance };
+    }
+    if (itemId) {
+      return { item: itemId, count, chance };
+    }
+  }
+
+  return undefined;
+}
+
 /**
  * 从配方JSON提取物品
  */
-function extractItemsFromRecipe(json: any): { inputs: RecipeSlot[]; output: RecipeSlot | null } {
+function extractItemsFromRecipe(json: any): { inputs: RecipeSlot[]; catalysts: RecipeSlot[]; outputs: RecipeSlot[]; isShaped: boolean } {
   const inputs: RecipeSlot[] = [];
-  let output: RecipeSlot | null = null;
+  const catalysts: RecipeSlot[] = [];
+  const outputs: RecipeSlot[] = [];
   
-  if (!json) return { inputs, output };
+  if (!json) return { inputs, catalysts, outputs, isShaped: false };
   
   // ===== 提取输入 =====
   
@@ -108,15 +141,9 @@ function extractItemsFromRecipe(json: any): { inputs: RecipeSlot[]; output: Reci
         if (char !== ' ' && char !== '.') {
           const keyData = json.key[char];
           if (keyData) {
-            // key 可能是数组（多个选项），取第一个
-            const data = Array.isArray(keyData) ? keyData[0] : keyData;
-            const itemId = extractItemId(data);
-            if (itemId) {
-              if (itemId.startsWith('tag:')) {
-                inputs.push({ tag: itemId.slice(4) });
-              } else {
-                inputs.push({ item: itemId });
-              }
+            const slot = extractRecipeSlot(Array.isArray(keyData) ? keyData[0] : keyData);
+            if (slot) {
+              inputs.push(slot);
             }
           }
         }
@@ -126,44 +153,41 @@ function extractItemsFromRecipe(json: any): { inputs: RecipeSlot[]; output: Reci
   // 2. 无序合成 (ingredients 数组)
   else if (json.ingredients && Array.isArray(json.ingredients)) {
     json.ingredients.forEach((ing: any) => {
-      // ingredients 可能是嵌套数组（某些模组的格式）
-      const itemData = Array.isArray(ing) ? ing[0] : ing;
-      
-      const itemId = extractItemId(itemData);
-      if (itemId) {
-        if (itemId.startsWith('tag:')) {
-          inputs.push({ tag: itemId.slice(4) });
-        } else {
-          inputs.push({ item: itemId });
-        }
+      const slot = extractRecipeSlot(Array.isArray(ing) ? ing[0] : ing);
+      if (slot) {
+        inputs.push(slot);
       }
     });
   }
-  // 3. 单一输入 (ingredient)
-  else if (json.ingredient) {
-    const itemId = extractItemId(json.ingredient);
-    if (itemId) {
-      if (itemId.startsWith('tag:')) {
-        inputs.push({ tag: itemId.slice(4) });
-      } else {
-        inputs.push({ item: itemId });
-      }
+
+  for (const fieldName of ['ingredient', 'base', 'addition']) {
+    const slot = extractRecipeSlot(json[fieldName]);
+    if (slot) {
+      inputs.push(slot);
     }
   }
-  
+
+  const catalyst = extractRecipeSlot(json.tool);
+  if (catalyst) {
+    catalysts.push(catalyst);
+  }
+
   // ===== 提取输出 =====
+  if (Array.isArray(json.results)) {
+    json.results.forEach((result: any) => {
+      const slot = extractRecipeSlot(result);
+      if (slot) outputs.push(slot);
+    });
+  }
+
   if (json.result) {
-    if (typeof json.result === 'string') {
-      output = { item: json.result, count: 1 };
-    } else if (typeof json.result === 'object') {
-      const item = json.result.item || json.result.id;
-      if (item) {
-        output = { item, count: json.result.count || 1 };
-      }
+    const slot = extractRecipeSlot(json.result);
+    if (slot) {
+      outputs.push(slot);
     }
   }
-  
-  return { inputs, output };
+
+  return { inputs, catalysts, outputs, isShaped: !!json.pattern };
 }
 
 /**
@@ -171,16 +195,17 @@ function extractItemsFromRecipe(json: any): { inputs: RecipeSlot[]; output: Reci
  */
 export default function RecipeCard({
   recipe,
+  recipeType = null,
   selected = false,
   onClick,
   onDoubleClick,
 }: RecipeCardProps): React.ReactElement {
   const [showDebug, setShowDebug] = useState(false);
   
-  const { inputs, output, isShaped, parseInfo } = useMemo(() => {
+  const { inputs, catalysts, outputs, isShaped, parseInfo } = useMemo(() => {
     try {
       const json = recipe.rawJson ? JSON.parse(recipe.rawJson) : null;
-      const { inputs, output } = extractItemsFromRecipe(json);
+      const { inputs, catalysts, outputs, isShaped } = extractItemsFromRecipe(json);
       
       // 收集解析信息用于调试
       const parseInfo: ParseInfo = {
@@ -197,15 +222,17 @@ export default function RecipeCard({
       
       return {
         inputs,
-        output,
-        isShaped: !!json?.pattern,
+        catalysts,
+        outputs,
+        isShaped,
         parseInfo,
       };
     } catch (e) {
       console.error('[RecipeCard] Parse error:', e);
       return { 
         inputs: [], 
-        output: null, 
+        catalysts: [],
+        outputs: [],
         isShaped: false, 
         parseInfo: { 
           hasRawJson: !!recipe.rawJson,
@@ -223,10 +250,10 @@ export default function RecipeCard({
     }
   }, [recipe.rawJson, recipe.recipeId, recipe.typeId]);
   
-  const { name: typeName, color: typeColor } = useMemo(
-    () => getRecipeTypeMeta(recipe.typeId),
-    [recipe.typeId]
-  );
+  const { name: fallbackTypeName, color: typeColor } = useMemo(() => getRecipeTypeMeta(recipe.typeId), [recipe.typeId]);
+  const typeName = recipeType?.displayName || fallbackTypeName;
+  const displayInputs = isShaped ? inputs : [...inputs, ...catalysts];
+  const primaryOutput = outputs[0] || null;
   const typeBadgeStyle: React.CSSProperties = {
     backgroundColor: `${typeColor}20`,
     color: typeColor,
@@ -240,6 +267,11 @@ export default function RecipeCard({
     >
       {/* 类型标签 */}
       <div className={styles.typeBadge} style={typeBadgeStyle}>
+        {recipeType?.icon && (
+          <span className={styles.typeBadgeIcon}>
+            <ItemIcon itemId={recipeType.icon} size={16} />
+          </span>
+        )}
         {typeName}
       </div>
 
@@ -276,8 +308,8 @@ export default function RecipeCard({
           ) : (
             // 无序合成或其他
             <>
-              {inputs.length > 0 ? (
-                inputs.slice(0, 4).map((slot, idx) => (
+              {displayInputs.length > 0 ? (
+                displayInputs.slice(0, 4).map((slot, idx) => (
                   <div
                     key={idx}
                     className={styles.slot}
@@ -294,9 +326,9 @@ export default function RecipeCard({
                   无输入 ({parseInfo.inputCount})
                 </span>
               )}
-              {inputs.length > 4 && (
+              {displayInputs.length > 4 && (
                 <span className={styles.inputMore}>
-                  +{inputs.length - 4}
+                  +{displayInputs.length - 4}
                 </span>
               )}
             </>
@@ -309,16 +341,17 @@ export default function RecipeCard({
 
         {/* 输出 */}
         <div className={styles.outputs}>
-          {output ? (
+          {primaryOutput ? (
             <div className={`${styles.slot} ${styles.outputSlot}`}>
-              <ItemIcon itemId={output.item || ''} size={46} />
-              {(output.count || 1) > 1 && (
-                <span className={styles.slotCount}>{output.count}</span>
+              <ItemIcon itemId={primaryOutput.item || (primaryOutput.tag ? `tag:${primaryOutput.tag}` : '')} size={46} />
+              {(primaryOutput.count || 1) > 1 && (
+                <span className={styles.slotCount}>{primaryOutput.count}</span>
               )}
             </div>
           ) : (
             <div className={styles.emptyOutput}>?</div>
           )}
+          {outputs.length > 1 && <span className={styles.outputMore}>+{outputs.length - 1}</span>}
         </div>
       </div>
 
@@ -359,22 +392,23 @@ export default function RecipeCard({
  */
 export function RecipeListRow({
   recipe,
+  recipeType = null,
   selected = false,
   onClick,
   onDoubleClick,
 }: RecipeCardProps): React.ReactElement {
-  const { inputs, output } = useMemo(() => {
+  const { inputs, catalysts, outputs } = useMemo(() => {
     try {
       const json = recipe.rawJson ? JSON.parse(recipe.rawJson) : null;
       return extractItemsFromRecipe(json);
     } catch {
-      return { inputs: [], output: null };
+      return { inputs: [], catalysts: [], outputs: [], isShaped: false };
     }
   }, [recipe.rawJson]);
-  const { name: typeName, color: typeColor } = useMemo(
-    () => getRecipeTypeMeta(recipe.typeId),
-    [recipe.typeId]
-  );
+  const { name: fallbackTypeName, color: typeColor } = useMemo(() => getRecipeTypeMeta(recipe.typeId), [recipe.typeId]);
+  const typeName = recipeType?.displayName || fallbackTypeName;
+  const listInputs = [...inputs, ...catalysts];
+  const output = outputs[0] || null;
 
   return (
     <div
@@ -390,7 +424,7 @@ export function RecipeListRow({
       </span>
       
       <div className={styles.listInputs}>
-        {inputs.slice(0, 3).map((slot, idx) => (
+        {listInputs.slice(0, 3).map((slot, idx) => (
           <div key={idx} className={styles.listItemSlot}>
             <ItemIcon itemId={slot.item || (slot.tag ? `tag:${slot.tag}` : '')} size={24} />
           </div>
@@ -402,7 +436,7 @@ export function RecipeListRow({
       <div className={styles.listOutputSlot}>
         {output && (
           <>
-            <ItemIcon itemId={output.item || ''} size={28} />
+            <ItemIcon itemId={output.item || (output.tag ? `tag:${output.tag}` : '')} size={28} />
             {(output.count || 1) > 1 && (
               <span className={styles.slotCount}>{output.count}</span>
             )}
@@ -421,14 +455,21 @@ export function RecipeListRow({
 /**
  * 详情卡片
  */
-export function RecipeDetailCard({ recipe }: { recipe: Recipe }): React.ReactElement {
-  const { inputs, output, parseInfo } = useMemo(() => {
+export function RecipeDetailCard({
+  recipe,
+  recipeType = null,
+}: {
+  recipe: Recipe;
+  recipeType?: RecipeTypeMetadata | null;
+}): React.ReactElement {
+  const { inputs, catalysts, outputs, parseInfo } = useMemo(() => {
     try {
       const json = recipe.rawJson ? JSON.parse(recipe.rawJson) : null;
-      const { inputs, output } = extractItemsFromRecipe(json);
+      const { inputs, catalysts, outputs } = extractItemsFromRecipe(json);
       return { 
         inputs, 
-        output, 
+        catalysts,
+        outputs,
         parseInfo: {
           hasRawJson: !!recipe.rawJson,
           jsonKeys: json ? Object.keys(json) : [],
@@ -436,15 +477,14 @@ export function RecipeDetailCard({ recipe }: { recipe: Recipe }): React.ReactEle
         }
       };
     } catch (e) {
-      return { inputs: [], output: null, parseInfo: { error: String(e) } };
+      return { inputs: [], catalysts: [], outputs: [], parseInfo: { error: String(e) } };
     }
   }, [recipe.rawJson]);
   
   const [showJson, setShowJson] = React.useState(false);
-  const { name: typeName, color: typeColor } = useMemo(
-    () => getRecipeTypeMeta(recipe.typeId),
-    [recipe.typeId]
-  );
+  const { name: fallbackTypeName, color: typeColor } = useMemo(() => getRecipeTypeMeta(recipe.typeId), [recipe.typeId]);
+  const typeName = recipeType?.displayName || fallbackTypeName;
+  const allInputs = [...inputs, ...catalysts];
 
   return (
     <div className={styles.detailCard}>
@@ -460,11 +500,11 @@ export function RecipeDetailCard({ recipe }: { recipe: Recipe }): React.ReactEle
 
       <div className={styles.detailBody}>
         <div className={styles.detailSection}>
-          <h4>输入 ({inputs.length})</h4>
+          <h4>输入 ({allInputs.length})</h4>
           <div className={styles.detailInputs}>
-            {inputs.length > 0 ? (
+            {allInputs.length > 0 ? (
               <div className={styles.detailItemsGrid}>
-                {inputs.map((slot, idx) => (
+                {allInputs.map((slot, idx) => (
                   <div key={idx} className={styles.detailItem}>
                     <div className={styles.detailItemIcon}>
                       <ItemIcon itemId={slot.item || (slot.tag ? `tag:${slot.tag}` : '')} size={48} />
@@ -486,19 +526,22 @@ export function RecipeDetailCard({ recipe }: { recipe: Recipe }): React.ReactEle
         <div className={styles.detailSection}>
           <h4>输出</h4>
           <div className={styles.detailOutputs}>
-            {output ? (
-              <div className={styles.detailOutputItem}>
-                <div className={styles.detailOutputIcon}>
-                  <ItemIcon itemId={output.item || ''} size={56} />
-                  {(output.count || 1) > 1 && (
-                    <span className={styles.slotCount}>{output.count}</span>
-                  )}
+            {outputs.length > 0 ? (
+              outputs.map((output, idx) => (
+                <div key={`${output.item || output.tag || idx}`} className={styles.detailOutputItem}>
+                  <div className={styles.detailOutputIcon}>
+                    <ItemIcon itemId={output.item || (output.tag ? `tag:${output.tag}` : '')} size={56} />
+                    {(output.count || 1) > 1 && (
+                      <span className={styles.slotCount}>{output.count}</span>
+                    )}
+                  </div>
+                  <div className={styles.detailSlotName}>
+                    {(output.item || output.tag || '?').split(':').pop()}
+                    {output.count && output.count > 1 ? ` x${output.count}` : ''}
+                    {typeof output.chance === 'number' ? ` (${Math.round(output.chance * 100)}%)` : ''}
+                  </div>
                 </div>
-                <div className={styles.detailSlotName}>
-                  {output.item?.split(':').pop()}
-                  {output.count && output.count > 1 ? ` x${output.count}` : ''}
-                </div>
-              </div>
+              ))
             ) : (
               <p className={styles.detailEmpty}>无输出</p>
             )}

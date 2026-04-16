@@ -6,7 +6,13 @@
  */
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import type { Recipe, RecipeTypeInfo, RecipeQueryParams } from '@delightify/shared';
+import { useLocation, useNavigate } from 'react-router-dom';
+import type {
+  Recipe,
+  RecipeRelatedDirection,
+  RecipeTypeInfo,
+  RecipeTypeMetadata,
+} from '@delightify/shared';
 import RecipeCard, { RecipeListRow, RecipeDetailCard } from '../../components/RecipeCard';
 import SearchableSelect from '../../components/SearchableSelect';
 import ErrorBoundary from '../../components/ErrorBoundary';
@@ -26,6 +32,8 @@ type ViewMode = typeof VIEW_MODES[number];
 
 export default function RecipeBrowserPage(): React.ReactElement {
   const { currentProject } = useProjectStore();
+  const location = useLocation();
+  const navigate = useNavigate();
   
   // 数据状态
   const [recipes, setRecipes] = useState<Recipe[]>([]);
@@ -52,6 +60,64 @@ export default function RecipeBrowserPage(): React.ReactElement {
   // 可用选项
   const [mods, setMods] = useState<Array<{ modid: string; name?: string }>>([]);
   const [recipeTypes, setRecipeTypes] = useState<RecipeTypeInfo[]>([]);
+  const [recipeMetadata, setRecipeMetadata] = useState<RecipeTypeMetadata[]>([]);
+  const [relatedContext, setRelatedContext] = useState<{ itemId: string; direction: RecipeRelatedDirection } | null>(null);
+
+  const recipeTypeMap = useMemo(
+    () => new Map(recipeMetadata.map((metadata) => [metadata.recipeTypeId, metadata])),
+    [recipeMetadata]
+  );
+
+  const mergedRecipeTypes = useMemo(() => {
+    const countsById = new Map(recipeTypes.map((type) => [type.typeId, type]));
+    const merged: RecipeTypeInfo[] = recipeMetadata
+      .filter((metadata) => countsById.has(metadata.recipeTypeId))
+      .map((metadata) => ({
+        typeId: metadata.recipeTypeId,
+        displayName: metadata.displayName,
+        recipeCount: countsById.get(metadata.recipeTypeId)?.recipeCount || 0,
+        icon: metadata.icon,
+        modId: metadata.modId,
+        layoutKind: metadata.layoutKind,
+      }));
+
+    for (const type of recipeTypes) {
+      if (!merged.some((entry) => entry.typeId === type.typeId)) {
+        merged.push(type);
+      }
+    }
+
+    return merged.sort((a, b) => b.recipeCount - a.recipeCount);
+  }, [recipeMetadata, recipeTypes]);
+
+  useEffect(() => {
+    const state = location.state as { relatedItemId?: string; relatedDirection?: RecipeRelatedDirection } | null;
+    if (state?.relatedItemId) {
+      setRelatedContext({
+        itemId: state.relatedItemId,
+        direction: state.relatedDirection || 'both',
+      });
+      setCurrentPage(1);
+      return;
+    }
+
+    if (!state?.relatedItemId && relatedContext) {
+      setRelatedContext(null);
+      setCurrentPage(1);
+    }
+  }, [location.state]);
+
+  const applyClientFilters = useCallback((sourceRecipes: Recipe[]) => {
+    return sourceRecipes.filter((recipe) => {
+      const matchesSearch =
+        !filters.search ||
+        recipe.recipeId.toLowerCase().includes(filters.search.toLowerCase()) ||
+        recipe.rawJson?.toLowerCase().includes(filters.search.toLowerCase());
+      const matchesMod = !filters.modId || recipe.modid === filters.modId;
+      const matchesType = !filters.typeId || recipe.typeId === filters.typeId;
+      return matchesSearch && matchesMod && matchesType;
+    });
+  }, [filters]);
   
   // 加载配方数据
   const loadRecipes = useCallback(async () => {
@@ -64,26 +130,39 @@ export default function RecipeBrowserPage(): React.ReactElement {
     setError(null);
     try {
       const api = electronAPI();
-      const response = await api.recipesQuery(currentProject.path, {
-        page: currentPage,
-        pageSize,
-        search: filters.search || undefined,
-        modid: filters.modId || undefined,
-        typeId: filters.typeId || undefined,
-      });
-      
-      if (response.success && response.data) {
-        setRecipes(response.data.recipes);
-        setTotalCount(response.data.total);
+
+      if (relatedContext) {
+        const response = await api.recipesGetRelated(currentProject.path, relatedContext.itemId, relatedContext.direction);
+        if (response.success && response.data) {
+          const filteredRecipes = applyClientFilters(response.data.recipes);
+          const startIndex = (currentPage - 1) * pageSize;
+          setTotalCount(filteredRecipes.length);
+          setRecipes(filteredRecipes.slice(startIndex, startIndex + pageSize));
+        } else {
+          setError(response.error || '加载失败');
+        }
       } else {
-        setError(response.error || '加载失败');
+        const response = await api.recipesQuery(currentProject.path, {
+          page: currentPage,
+          pageSize,
+          search: filters.search || undefined,
+          modid: filters.modId || undefined,
+          typeId: filters.typeId || undefined,
+        });
+        
+        if (response.success && response.data) {
+          setRecipes(response.data.recipes);
+          setTotalCount(response.data.total);
+        } else {
+          setError(response.error || '加载失败');
+        }
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : '加载失败');
     } finally {
       setIsLoading(false);
     }
-  }, [currentProject, currentPage, pageSize, filters]);
+  }, [applyClientFilters, currentProject, currentPage, pageSize, filters, relatedContext]);
 
   // 加载可用选项
   const loadOptions = useCallback(async () => {
@@ -91,9 +170,10 @@ export default function RecipeBrowserPage(): React.ReactElement {
     
     try {
       const api = electronAPI();
-      const [modsResult, typesResult] = await Promise.all([
+      const [modsResult, typesResult, metadataResult] = await Promise.all([
         api.modsQuery(currentProject.path),
         api.recipesGetTypes(currentProject.path),
+        api.recipeTypesGetAll(),
       ]);
       
       if (modsResult.success && modsResult.data) {
@@ -102,6 +182,10 @@ export default function RecipeBrowserPage(): React.ReactElement {
       
       if (typesResult.success && typesResult.data) {
         setRecipeTypes(typesResult.data);
+      }
+
+      if (metadataResult.success && metadataResult.data) {
+        setRecipeMetadata(metadataResult.data);
       }
     } catch {
       // 静默失败，不影响主功能
@@ -146,6 +230,12 @@ export default function RecipeBrowserPage(): React.ReactElement {
     setCurrentPage(1);
   };
 
+  const clearRelatedContext = () => {
+    setRelatedContext(null);
+    setCurrentPage(1);
+    navigate('/recipes', { replace: true, state: null });
+  };
+
   // 处理配方点击
   const handleRecipeClick = (recipe: Recipe) => {
     setSelectedRecipe(recipe);
@@ -160,9 +250,20 @@ export default function RecipeBrowserPage(): React.ReactElement {
     setSelectedRecipe(null);
   };
 
+  const handleEditSelected = () => {
+    if (!selectedRecipe) return;
+    navigate('/editor', {
+      state: {
+        mode: 'modify',
+        recipeId: selectedRecipe.recipeId,
+      },
+    });
+  };
+
   // 渲染配方卡片
   const renderRecipe = (recipe: Recipe) => {
     const isSelected = selectedRecipe?.recipeId === recipe.recipeId;
+    const recipeType = recipeTypeMap.get(recipe.typeId) || null;
     
     switch (viewMode) {
       case 'list':
@@ -170,6 +271,7 @@ export default function RecipeBrowserPage(): React.ReactElement {
           <RecipeListRow
             key={recipe.recipeId}
             recipe={recipe}
+            recipeType={recipeType}
             selected={isSelected}
             onClick={() => handleRecipeClick(recipe)}
           />
@@ -178,7 +280,7 @@ export default function RecipeBrowserPage(): React.ReactElement {
         if (isSelected) {
           return (
             <div key={recipe.recipeId} className={styles.detailItemWrapper}>
-              <RecipeDetailCard recipe={recipe} />
+              <RecipeDetailCard recipe={recipe} recipeType={recipeType} />
             </div>
           );
         }
@@ -186,6 +288,7 @@ export default function RecipeBrowserPage(): React.ReactElement {
           <RecipeListRow
             key={recipe.recipeId}
             recipe={recipe}
+            recipeType={recipeType}
             selected={isSelected}
             onClick={() => handleRecipeClick(recipe)}
           />
@@ -195,6 +298,7 @@ export default function RecipeBrowserPage(): React.ReactElement {
           <RecipeCard
             key={recipe.recipeId}
             recipe={recipe}
+            recipeType={recipeType}
             selected={isSelected}
             onClick={() => handleRecipeClick(recipe)}
           />
@@ -271,7 +375,7 @@ export default function RecipeBrowserPage(): React.ReactElement {
               value={filters.typeId}
               options={[
                 { value: '', label: '所有类型' },
-                ...recipeTypes.map(type => ({
+                ...mergedRecipeTypes.map(type => ({
                   value: type.typeId,
                   label: type.displayName,
                   description: `${type.recipeCount} 个配方`,
@@ -300,6 +404,22 @@ export default function RecipeBrowserPage(): React.ReactElement {
           </div>
 
           <div className={styles.toolbarRight}>
+            <button
+              className={styles.clearFiltersBtn}
+              onClick={() => navigate('/editor', { state: { mode: 'create' } })}
+              title="新建配方"
+            >
+              新建配方
+            </button>
+            {selectedRecipe && (
+              <button
+                className={styles.clearFiltersBtn}
+                onClick={handleEditSelected}
+                title="编辑当前配方"
+              >
+                编辑当前配方
+              </button>
+            )}
             {/* 视图模式切换 */}
             <div className={styles.viewModeToggle}>
               {VIEW_MODES.map(mode => (
@@ -351,8 +471,14 @@ export default function RecipeBrowserPage(): React.ReactElement {
           )}
           {filters.typeId && (
             <span className={styles.filterTag}>
-              类型: <strong>{filters.typeId.split(':').pop()}</strong>
+              类型: <strong>{recipeTypeMap.get(filters.typeId)?.displayName || filters.typeId.split(':').pop()}</strong>
               <button onClick={() => updateFilter('typeId', '')}>×</button>
+            </span>
+          )}
+          {relatedContext && (
+            <span className={styles.filterTag}>
+              相关物品: <strong>{relatedContext.itemId}</strong>
+              <button onClick={clearRelatedContext}>×</button>
             </span>
           )}
         </div>
@@ -480,15 +606,23 @@ export default function RecipeBrowserPage(): React.ReactElement {
           <div className={styles.detailPanel}>
             <div className={styles.detailPanelHeader}>
               <h4>配方详情</h4>
-              <button 
-                className={styles.closePanelBtn}
-                onClick={closeDetailPanel}
-              >
-                ×
-              </button>
+              <div className={styles.toolbarRight}>
+                <button
+                  className={styles.clearFiltersBtn}
+                  onClick={handleEditSelected}
+                >
+                  编辑
+                </button>
+                <button 
+                  className={styles.closePanelBtn}
+                  onClick={closeDetailPanel}
+                >
+                  ×
+                </button>
+              </div>
             </div>
             <div className={styles.detailPanelContent}>
-              <RecipeDetailCard recipe={selectedRecipe} />
+              <RecipeDetailCard recipe={selectedRecipe} recipeType={recipeTypeMap.get(selectedRecipe.typeId) || null} />
             </div>
           </div>
         )}

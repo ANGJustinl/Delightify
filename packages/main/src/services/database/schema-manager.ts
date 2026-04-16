@@ -102,6 +102,51 @@ export const CORE_TABLES: TableDef[] = [
     ],
   },
   {
+    name: 'recipe_type_display_names',
+    columns: [
+      { name: 'type_id', type: 'TEXT', primaryKey: true },
+      { name: 'display_name', type: 'TEXT', nullable: false },
+      { name: 'icon', type: 'TEXT', nullable: true },
+      { name: 'input_slot_count', type: 'INTEGER', nullable: true, default: 1 },
+      { name: 'output_slot_count', type: 'INTEGER', nullable: true, default: 1 },
+    ],
+  },
+  {
+    name: 'recipe_edits',
+    columns: [
+      { name: 'edit_id', type: 'TEXT', primaryKey: true },
+      { name: 'recipe_id', type: 'TEXT', nullable: false },
+      { name: 'edit_type', type: 'TEXT', nullable: false },
+      { name: 'original_recipe', type: 'TEXT', nullable: true },
+      { name: 'edited_recipe', type: 'TEXT', nullable: false },
+      { name: 'description', type: 'TEXT', nullable: true },
+      { name: 'created_at', type: 'TEXT', nullable: false },
+      { name: 'updated_at', type: 'TEXT', nullable: false },
+      { name: 'is_exported', type: 'INTEGER', nullable: false, default: 0 },
+      { name: 'exported_at', type: 'TEXT', nullable: true },
+    ],
+    indexes: [
+      'CREATE INDEX IF NOT EXISTS idx_recipe_edits_recipe_id ON recipe_edits(recipe_id)',
+      'CREATE INDEX IF NOT EXISTS idx_recipe_edits_updated_at ON recipe_edits(updated_at)',
+    ],
+  },
+  {
+    name: 'export_history',
+    columns: [
+      { name: 'export_id', type: 'TEXT', primaryKey: true },
+      { name: 'export_type', type: 'TEXT', nullable: false },
+      { name: 'target_path', type: 'TEXT', nullable: false },
+      { name: 'exported_edit_ids', type: 'TEXT', nullable: true },
+      { name: 'exported_files', type: 'TEXT', nullable: true },
+      { name: 'exported_at', type: 'TEXT', nullable: false },
+      { name: 'is_success', type: 'INTEGER', nullable: false, default: 1 },
+      { name: 'error_message', type: 'TEXT', nullable: true },
+    ],
+    indexes: [
+      'CREATE INDEX IF NOT EXISTS idx_export_history_exported_at ON export_history(exported_at)',
+    ],
+  },
+  {
     name: 'item_resources',
     columns: [
       { name: 'item_id', type: 'TEXT', nullable: false },

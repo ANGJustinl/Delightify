@@ -51,8 +51,8 @@ const zhCN: TranslationData = {
     quickStats: '概览统计',
     resources: '相关资源',
     step1: {
-      title: '导入模组 JAR',
-      description: '导入 Minecraft 模组 JAR 文件，自动解析物品、配方和材质信息',
+      title: '导入项目数据',
+      description: '检测整合包中的 delightify-exporter/export.sqlite，并导入到当前项目数据库',
       action: '去导入',
     },
     step2: {

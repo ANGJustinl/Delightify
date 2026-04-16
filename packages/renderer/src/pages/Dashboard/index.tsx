@@ -107,7 +107,7 @@ export default function Dashboard(): React.ReactElement {
       title: t('dashboard.step1.title'),
       description: t('dashboard.step1.description'),
       action: t('dashboard.step1.action'),
-      link: '/mods',
+      link: '/data-import',
     },
     {
       number: 2,
